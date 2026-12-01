@@ -1,0 +1,7 @@
+# Single-class person dataset in YOLO format (created by prepare_dataset.py).
+path: datasets/aerial_person      # relative to the project root
+train: images/train
+val: images/val
+test: images/test
+names:
+  0: person
