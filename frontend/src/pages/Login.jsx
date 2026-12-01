@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Crosshair, Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react'
-import { apiUrl, setAuth } from '../services/api'
+import { Crosshair, Eye, EyeOff, Lock, Server, ShieldCheck } from 'lucide-react'
+import { apiUrl, getApiBase, setApiBase, setAuth } from '../services/api'
 
 export default function Login() {
   const [u, setU] = useState('admin')
   const [p, setP] = useState('')
   const [showPw, setShowPw] = useState(false)
+  const [showBackend, setShowBackend] = useState(false)
+  const [backendUrl, setBackendUrl] = useState(getApiBase())
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const nav = useNavigate()
@@ -14,6 +16,7 @@ export default function Login() {
   const submit = async (e) => {
     e?.preventDefault()
     setErr('')
+    setApiBase(backendUrl)
     setBusy(true)
     try {
       const r = await fetch(apiUrl('/api/auth/login'), {
@@ -23,7 +26,8 @@ export default function Login() {
       })
       const ct = r.headers.get('content-type') || ''
       if (!ct.includes('application/json')) {
-        setErr('Backend API unavailable — run the FastAPI server and configure VITE_API_BASE if hosted separately.')
+        setShowBackend(true)
+        setErr('Backend API unavailable — enter your FastAPI backend / tunnel URL below or set VITE_API_BASE in Vercel.')
         return
       }
       const d = await r.json().catch(() => ({}))
@@ -34,7 +38,8 @@ export default function Login() {
       setAuth(d)
       nav('/')
     } catch {
-      setErr('Unable to reach backend server — verify FastAPI is running and VITE_API_BASE is configured.')
+      setShowBackend(true)
+      setErr('Unable to reach backend server — verify FastAPI is running and configure the Backend URL below.')
     } finally {
       setBusy(false)
     }
@@ -106,6 +111,33 @@ export default function Login() {
               </button>
             </div>
           </label>
+
+          <div>
+            <button
+              type="button"
+              onClick={() => setShowBackend(!showBackend)}
+              className="inline-flex items-center gap-1.5 text-[11px] font-medium text-blue-700 hover:underline"
+            >
+              <Server className="h-3 w-3" />
+              {showBackend ? 'Hide backend URL settings' : 'Connect to remote/tunneled backend URL'}
+            </button>
+            {showBackend && (
+              <div className="mt-2 rounded-md border border-slate-200 bg-slate-50 p-3">
+                <label className="block text-xs">
+                  <span className="mb-1 block font-semibold text-slate-700">Backend API Base URL</span>
+                  <input
+                    className="input font-mono text-xs"
+                    placeholder="https://your-tunnel-or-server.example.com"
+                    value={backendUrl}
+                    onChange={(e) => setBackendUrl(e.target.value)}
+                  />
+                  <span className="mt-1 block text-[11px] text-slate-500">
+                    Leave blank when running locally on port 8000. When using Vercel, paste your HTTPS FastAPI tunnel/server URL.
+                  </span>
+                </label>
+              </div>
+            )}
+          </div>
 
           {err && (
             <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">

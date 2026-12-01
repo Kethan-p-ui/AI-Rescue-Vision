@@ -45,6 +45,7 @@ class Config:
         self.gps_serial_port = env("GPS_SERIAL_PORT", "")
         self.gps_serial_baud = int(env("GPS_SERIAL_BAUD", "9600"))
         self.cors_origins = [o.strip() for o in env("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if o.strip()]
+        self.cors_origin_regex = env("CORS_ORIGIN_REGEX", r"https://.*\.vercel\.app")
         self.env_defaults = {
             "mode": "demo" if _bool(env("DEMO_MODE"), True) else "live",
             "live_alerts_enabled": _bool(env("LIVE_ALERTS_ENABLED"), False),

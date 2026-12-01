@@ -31,7 +31,13 @@ def create_app(state: AppState = None) -> FastAPI:
     app = FastAPI(title="AI Rescue Vision API", version="1.0", lifespan=lifespan,
                   description="Real-time human detection for search and rescue. Academic prototype - all detections need human verification.")
     app.state.rescue = state
-    app.add_middleware(CORSMiddleware, allow_origins=state.cfg.cors_origins, allow_methods=["*"], allow_headers=["*"])
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=state.cfg.cors_origins,
+        allow_origin_regex=state.cfg.cors_origin_regex or None,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
     for r in (auth, detection, data, location, admin, system):
         app.include_router(r.router)
 
