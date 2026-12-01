@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Download, FileJson, Upload, X } from 'lucide-react'
 import { api, media } from '../services/api'
 import { useApp } from '../services/context'
-import { Page, Toggle, Pill } from '../components/ui'
+import { Page, Toggle, Pill, SceneAnalysis } from '../components/ui'
 
 export default function Media() {
   const { toast } = useApp()
@@ -175,6 +175,7 @@ export default function Media() {
               </table>
             </div>
           )}
+          {img.detection_id && <SceneAnalysis detectionId={img.detection_id} />}
         </div>
       )}
 

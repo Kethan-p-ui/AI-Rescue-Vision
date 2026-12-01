@@ -47,6 +47,11 @@ MIGRATIONS = [
         id INTEGER PRIMARY KEY, event_id INTEGER NOT NULL REFERENCES detection_events(id) ON DELETE CASCADE,
         status TEXT NOT NULL, changed_by TEXT, note TEXT, changed_at TEXT NOT NULL);
     """,
+    # ---- v2 ----
+    """
+    ALTER TABLE detection_events ADD COLUMN ai_summary TEXT;
+    ALTER TABLE detection_events ADD COLUMN ai_analyzed_at TEXT;
+    """,
 ]
 
 

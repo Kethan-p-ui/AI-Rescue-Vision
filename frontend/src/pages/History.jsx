@@ -2,7 +2,7 @@ import { Fragment, useEffect, useState } from 'react'
 import { ChevronDown, ChevronRight, Download, Search } from 'lucide-react'
 import { api, media, fmtTime, downloadWithAuth } from '../services/api'
 import { useApp } from '../services/context'
-import { Page, AlertPill, StatusPill, LocBadge, ImageModal } from '../components/ui'
+import { Page, AlertPill, StatusPill, LocBadge, ImageModal, SceneAnalysis } from '../components/ui'
 
 export default function History() {
   const { tick, toast } = useApp()
@@ -225,6 +225,9 @@ function Detail({ id, onOpenImage }) {
           </div>
         ))}
         {!d.notifications.length && <div className="text-slate-400">No notifications queued for this event.</div>}
+      </div>
+      <div className="md:col-span-3">
+        <SceneAnalysis detectionId={d.detection_id} initialSummary={d.ai_summary} initialAt={d.ai_analyzed_at} />
       </div>
     </div>
   )

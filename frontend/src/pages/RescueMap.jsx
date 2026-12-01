@@ -3,7 +3,7 @@ import L from 'leaflet'
 import { ExternalLink, MapPin, Navigation } from 'lucide-react'
 import { api, media, fmtTime, STATUS_COLORS } from '../services/api'
 import { useApp } from '../services/context'
-import { Page, StatusPill, LocBadge, Toggle, ImageModal } from '../components/ui'
+import { Page, StatusPill, LocBadge, Toggle, ImageModal, SceneAnalysis } from '../components/ui'
 
 const icon = (color, sim) =>
   L.divIcon({
@@ -203,6 +203,7 @@ export default function RescueMap() {
                   Reset status
                 </button>
               </div>
+              <SceneAnalysis detectionId={d.detection_id} initialSummary={d.ai_summary} initialAt={d.ai_analyzed_at} />
             </div>
           ) : (
             <div className="card text-xs text-slate-500">

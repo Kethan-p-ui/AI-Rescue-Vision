@@ -20,6 +20,7 @@ def health(state=Depends(get_state)):
     model = inspect_model(state.cfg.model_path) if state.detector_factory.__name__ == "Detector" else {"status": "ready", "model": "test"}
     return {"status": "ok" if db_ok else "degraded", "database": "ok" if db_ok else "error", "model": model, "mode": s["mode"],
             "detection_state": state.session.stats["state"], "live": state.alerts.live_status(s),
+            "ai_analysis": {"configured": bool(state.cfg.xai_api_key), "model": state.cfg.xai_model},
             "default_admin_password": state.cfg.admin_password == "admin123"}
 
 

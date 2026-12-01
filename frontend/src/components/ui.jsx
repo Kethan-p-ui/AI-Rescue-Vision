@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { X, Download, AlertTriangle } from 'lucide-react'
-import { STATUS_COLORS, STATUS_LABELS, LOC_TYPES, media } from '../services/api'
+import { X, Download, AlertTriangle, ScanSearch, RefreshCw } from 'lucide-react'
+import { api, fmtTime, STATUS_COLORS, STATUS_LABELS, LOC_TYPES, media } from '../services/api'
 
 export function Stat({ label, value, sub, tone, icon: Icon }) {
   const valueTone =
@@ -217,6 +217,59 @@ export function ImageModal({ open, detectionId, imageUrl, kinds = ['annotated'],
           <img src={src} alt={`${detectionId} ${kind}`} className="max-h-[74vh] w-auto rounded object-contain" />
         </div>
       </div>
+    </div>
+  )
+}
+
+export function SceneAnalysis({ detectionId, initialSummary, initialAt, onUpdated }) {
+  const [summary, setSummary] = useState(initialSummary || '')
+  const [at, setAt] = useState(initialAt || '')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+
+  useEffect(() => {
+    setSummary(initialSummary || '')
+    setAt(initialAt || '')
+    setErr('')
+  }, [detectionId, initialSummary, initialAt])
+
+  if (!detectionId) return null
+
+  const run = async (force = false) => {
+    setBusy(true)
+    setErr('')
+    try {
+      const r = await api(`/detections/${detectionId}/analyze${force ? '?force=true' : ''}`, { method: 'POST' })
+      setSummary(r.ai_summary)
+      setAt(r.ai_analyzed_at)
+      onUpdated?.(r)
+    } catch (e) {
+      setErr(e.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="rounded-md border border-slate-200 bg-slate-50/70 p-3 text-xs space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-blue-700">
+          <ScanSearch className="h-3.5 w-3.5" /> AI Scene Analysis (Grok)
+        </div>
+        <button type="button" className="btn px-2.5 py-1 text-[11px]" disabled={busy} onClick={() => run(!!summary)}>
+          <RefreshCw className={`h-3 w-3 ${busy ? 'animate-spin' : ''}`} />
+          <span>{busy ? 'Analyzing...' : summary ? 'Re-analyze' : 'Analyze Scene'}</span>
+        </button>
+      </div>
+      {err && <div className="rounded border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-medium text-red-700">{err}</div>}
+      {summary ? (
+        <div className="space-y-1">
+          <div className="whitespace-pre-line leading-relaxed text-slate-700">{summary}</div>
+          {at && <div className="font-mono text-[10px] text-slate-400">Analyzed {fmtTime(at)}</div>}
+        </div>
+      ) : (
+        !err && <div className="text-[11px] text-slate-500">Run Grok Vision to summarize posture, terrain, and visible hazards for rescue responders.</div>
+      )}
     </div>
   )
 }

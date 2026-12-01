@@ -5,10 +5,12 @@ import time
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, StreamingResponse
 
 from ..deps import admin_only, current_user, get_state
 from ..gps_service import TYPE_LABELS
+from ..grok_service import GrokError, analyze_image
 from ..models import StatusIn
 from ..security import verify_media
 from ..utils import directions_link, now_iso
@@ -123,6 +125,27 @@ def set_status(det_id: str, body: StatusIn, state=Depends(get_state), user=Depen
                      (ev["id"], body.status, user["username"], body.note, now_iso()))
     state.bus.publish({"type": "status", "detection_id": det_id, "status": body.status})
     return {"detection_id": det_id, "status": body.status}
+
+
+@router.post("/detections/{det_id}/analyze")
+async def analyze_detection(det_id: str, force: bool = False, state=Depends(get_state), _=Depends(current_user)):
+    ev = state.db.get_event(detection_id=det_id)
+    if not ev:
+        raise HTTPException(404, "Detection not found")
+    if ev.get("ai_summary") and not force:
+        return {"detection_id": det_id, "ai_summary": ev["ai_summary"], "ai_analyzed_at": ev["ai_analyzed_at"],
+                "model": state.cfg.xai_model, "cached": True}
+    rel = ev.get("original_path") or ev.get("image_path")
+    if not rel:
+        raise HTTPException(404, "No captured image available for this detection")
+    ctx = f"{ev['person_count']} person(s), confidence {ev['confidence_pct']:.1f}%, source {ev.get('camera_source') or 'unknown'}"
+    try:
+        summary = await run_in_threadpool(analyze_image, state.cfg.storage_dir / rel, state.cfg.xai_api_key, state.cfg.xai_model, ctx)
+    except GrokError as e:
+        raise HTTPException(e.status_code, str(e))
+    ts = now_iso()
+    state.db.update_event(ev["id"], ai_summary=summary, ai_analyzed_at=ts)
+    return {"detection_id": det_id, "ai_summary": summary, "ai_analyzed_at": ts, "model": state.cfg.xai_model, "cached": False}
 
 
 @router.delete("/detections/{det_id}")

@@ -132,3 +132,21 @@ def test_performance_not_evaluated(env):
     _, c, _ = env
     p = c.get("/api/performance", headers=login(c)).json()
     assert p["evaluation"] is None                                   # never fabricated
+
+
+def test_grok_scene_analysis_endpoint(env, monkeypatch):
+    st, c, _ = env
+    h = login(c)
+    FakeDetector.script = staticmethod(lambda i: [PERSON])
+    ok, buf = cv2.imencode(".jpg", np.full((240, 320, 3), 100, np.uint8))
+    c.post("/api/detect/image", files={"file": ("a.jpg", buf.tobytes(), "image/jpeg")}, headers=h)
+    # Without XAI_API_KEY configured, returns 503 cleanly
+    st.cfg.xai_api_key = ""
+    assert c.post("/api/detections/SAR-0001/analyze", headers=h).status_code == 503
+    # With mocked Grok analysis, stores and caches the summary
+    st.cfg.xai_api_key = "xai-test-key"
+    monkeypatch.setattr("backend.routes.data.analyze_image", lambda *a, **kw: "• Standing person\n• Open terrain\n• None\n• Verify")
+    r1 = c.post("/api/detections/SAR-0001/analyze", headers=h)
+    assert r1.status_code == 200 and "Standing person" in r1.json()["ai_summary"] and r1.json()["cached"] is False
+    r2 = c.post("/api/detections/SAR-0001/analyze", headers=h)
+    assert r2.status_code == 200 and r2.json()["cached"] is True

@@ -15,7 +15,7 @@ import {
 } from 'lucide-react'
 import { api, apiUrl, media, fmtTime } from '../services/api'
 import { useApp } from '../services/context'
-import { Stat, Page, LocBadge, AlertPill, StatusPill, Pill, ImageModal } from '../components/ui'
+import { Stat, Page, LocBadge, AlertPill, StatusPill, Pill, ImageModal, SceneAnalysis } from '../components/ui'
 
 export default function Dashboard() {
   const { tick } = useApp()
@@ -230,6 +230,7 @@ export default function Dashboard() {
           ) : (
             <div className="py-6 text-center text-xs text-slate-400">No detections recorded yet.</div>
           )}
+          {latest && <SceneAnalysis detectionId={latest.detection_id} initialSummary={latest.ai_summary} initialAt={latest.ai_analyzed_at} />}
         </div>
 
         <div className="card space-y-3">
